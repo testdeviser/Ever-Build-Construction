@@ -11,10 +11,9 @@ npm run dev
 
 ## Put it online
 
-1. Run `npm run build`.
-2. Upload everything **inside** the `dist` folder to the website folder on your hosting.
+Every push to `main` builds the site and uploads it to https://tdcatalog.com/design/ever-build-construction/ (see `.github/workflows/deploy.yml`). It needs three repository secrets: `FTP_SERVER`, `FTP_USERNAME` and `FTP_PASSWORD`.
 
-Upload only the contents of `dist`. The `index.html` and `src` in the main folder are source files and do not run on normal hosting. The build works at the top of a domain or in any folder, such as `/design/ever-build-construction/`.
+To upload by hand instead, run `npm run build` and upload everything **inside** `dist`. The source files in the main folder do not run on normal hosting.
 
 ## Before launch
 

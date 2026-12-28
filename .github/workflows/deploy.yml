@@ -1,0 +1,87 @@
+# Builds the site and uploads it to https://tdcatalog.com/design/ever-build-construction/
+# Runs on every push to main, or by hand: Actions tab, "Deploy to live site", "Run workflow".
+#
+# Repository secrets (Settings, Secrets and variables, Actions): FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+name: Deploy to live site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FOLDER: ever-build-construction
+      SITE: https://tdcatalog.com/design/ever-build-construction
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set."; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      # The login may open in /design/ or in the site's own folder. Stop if it is neither,
+      # so files never land in the wrong place.
+      - name: Find the site folder on the server
+        id: where
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          host="${FTP_SERVER#*://}"; host="${host%/}"
+          if ! list=$(curl -sS --ssl-reqd --insecure --connect-timeout 30 --max-time 60 --list-only --user "$FTP_USERNAME:$FTP_PASSWORD" "ftp://$host/" | tr -d '\r'); then
+            echo "::error::Could not sign in to the FTP server. Check the three FTP secrets."; exit 1
+          fi
+          has() { grep -qxF -- "$1" <<< "$list"; }
+          if has "$FOLDER"; then dir="$FOLDER/"
+          elif has index.html && has vite.config.js && has package.json; then dir="./"
+          elif has .ftp-deploy-ever-build.json; then dir="./"
+          else echo "::error::The FTP login does not open in /design/ or in the $FOLDER folder. Nothing was uploaded."; exit 1; fi
+          echo "Uploading into: $dir"
+          echo "host=$host" >> "$GITHUB_OUTPUT"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the site
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ steps.where.outputs.host || secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: ${{ steps.where.outputs.dir }}
+          state-name: .ftp-deploy-ever-build.json
+
+      - name: Check the live site
+        run: |
+          js=$(grep -o 'assets/index-[^"]*\.js' dist/index.html)
+          curl -sS --fail --retry 3 "$SITE/?v=$GITHUB_SHA" | grep -qF "$js" || { echo "::error::The live page is not the new build."; exit 1; }
+          curl -sS --fail -o /dev/null "$SITE/$js"
+          curl -sS --fail -o /dev/null "$SITE/about/"
+          echo "Live: $SITE/"
