@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { contact, photo, services } from '../content.js'
 import { calm } from '../motion.js'
-import Button from './Button.jsx'
 import Icon from './Icon.jsx'
+import QuickQuote from './QuickQuote.jsx'
 
 const HOLD = 6000
 
@@ -16,7 +16,7 @@ const slides = {
   repairs: ['Small fixes,', 'sorted early', 'Repair'],
 }
 
-export default function Hero({ pick }) {
+export default function Hero({ send }) {
   const [at, setAt] = useState(0)
   const [auto, setAuto] = useState(false)
   const [rest, setRest] = useState(false)
@@ -61,14 +61,8 @@ export default function Hero({ pick }) {
             <h1><span>{lineA}</span> <span className="mark">{lineB}</span></h1>
             <p className="hero-text">{s.text}</p>
           </div>
-          <div className="actions">
-            <Button tone="lime" href="#quote" onClick={() => pick([s.id])}>Get a free quote</Button>
-            <a className="call-link" href={contact.phoneHref}><span className="ring"><Icon name="phone" /></span><span>Talk to us<b>{contact.phone}</b></span></a>
-          </div>
-          <a className="trades" href="#services">
-            <span>{services.map((x, i) => <i key={x.id} className={i === at ? 'on' : ''}><Icon name={x.id} /></i>)}</span>
-            <span><b>Six services, one team</b>See everything we do</span>
-          </a>
+          <a className="call-link" href={contact.phoneHref}><span className="ring"><Icon name="phone" /></span><span>Talk to us<b>{contact.phone}</b></span></a>
+          <QuickQuote at={at} choose={go} hold={() => setAuto(false)} send={send} />
         </div>
 
         <div className="scene">
@@ -82,13 +76,6 @@ export default function Hero({ pick }) {
             <b>What it covers</b>
             <ul>{s.items.map((t) => <li key={t}><Icon name="tick" />{t}</li>)}</ul>
           </div>
-          <a className="float stamp" href="#services" aria-label="See all six services">
-            <svg viewBox="0 0 140 140" aria-hidden="true">
-              <path id="stamp-path" d="M70 70m-52 0a52 52 0 1 1 104 0a52 52 0 1 1-104 0" fill="none" />
-              <text><textPath href="#stamp-path" textLength="322">Build • Kitchens • Roofs • Gardens • Windows • Repairs • </textPath></text>
-            </svg>
-            <i><Icon name="arrow" /></i>
-          </a>
         </div>
       </div>
 
@@ -105,10 +92,6 @@ export default function Hero({ pick }) {
           <button aria-label="Previous service" onClick={() => go(at - 1)}><Icon name="arrow" /></button>
           <button aria-label="Next service" onClick={() => go(at + 1)}><Icon name="arrow" /></button>
         </div>
-        <a className="corner" href="#process">
-          <span className="badge"><Icon name="building" /></span>
-          <span>Not sure where to start?<b>See how it works</b></span>
-        </a>
       </div>
     </section>
   )

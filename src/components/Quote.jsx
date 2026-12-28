@@ -1,13 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { contact, services } from '../content.js'
 import Button from './Button.jsx'
 import Icon from './Icon.jsx'
 
 const empty = { name: '', phone: '', email: '', postcode: '', details: '' }
 
-export default function Quote({ picked, setPicked }) {
+export default function Quote({ picked, setPicked, started }) {
   const [form, setForm] = useState(empty)
   const [status, setStatus] = useState('')
+  const name = useRef(null)
+
+  // Carry on from the banner form: keep its answers and go to the first empty field.
+  useEffect(() => {
+    if (!started) return
+    setForm((f) => ({ ...f, ...started }))
+    const small = window.matchMedia('(max-width: 900px)').matches
+    if (small) name.current.scrollIntoView({ block: 'center' })
+    else name.current.closest('section').scrollIntoView()
+    name.current.focus({ preventScroll: true })
+  }, [started])
+
   const set = (e) => setForm({ ...form, [e.target.name]: e.target.value })
   const toggle = (id) =>
     setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id])
@@ -65,7 +77,7 @@ export default function Quote({ picked, setPicked }) {
             </div>
           </fieldset>
           <div className="fields">
-            <label>Full name<input name="name" autoComplete="name" required value={form.name} onChange={set} /></label>
+            <label>Full name<input ref={name} name="name" autoComplete="name" required value={form.name} onChange={set} /></label>
             <label>Phone<input name="phone" type="tel" autoComplete="tel" required value={form.phone} onChange={set} /></label>
             <label>Email<input name="email" type="email" autoComplete="email" required value={form.email} onChange={set} /></label>
             <label>Postcode<input name="postcode" autoComplete="postal-code" required value={form.postcode} onChange={set} /></label>
